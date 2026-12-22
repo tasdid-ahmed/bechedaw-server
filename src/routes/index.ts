@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { getDb } from "../config/db.js";
 import { verifyToken } from "../middlewares/verifyToken.js";
+import { uploadRouter } from "./upload.routes.js";
 
 export const router = Router();
 
@@ -20,3 +21,4 @@ router.get("/me", verifyToken, (req, res) => {
 });
 
 // Phase 1+ routers are mounted here.
+router.use("/uploads", uploadRouter);
