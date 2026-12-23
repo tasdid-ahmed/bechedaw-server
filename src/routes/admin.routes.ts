@@ -1,0 +1,92 @@
+import { Router, type Response } from "express";
+import { requireRole } from "../middlewares/requireRole.js";
+import { verifyToken } from "../middlewares/verifyToken.js";
+import { getUserDetails, listAccounts, promoteToSeller, setBanned } from "../services/adminUsers.service.js";
+import { createCategory, deleteCategory, listAdminCategories, updateCategory } from "../services/category.service.js";
+import { listApplications, reviewApplication } from "../services/sellerApplication.service.js";
+import { SELLER_STATUSES } from "../utils/constants.js";
+import { toObjectId } from "../utils/objectId.js";
+import { parsePagination } from "../utils/pagination.js";
+import { createCategorySchema, updateCategorySchema } from "../validators/category.validators.js";
+import { decisionSchema } from "../validators/sellerApplication.validators.js";
+
+export const adminRouter = Router();
+adminRouter.use(verifyToken, requireRole("admin"));
+
+const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim().slice(0, 60) : undefined);
+const statusOf = (value: unknown) => SELLER_STATUSES.find((status) => status === value);
+const sendList = <T>(res: Response, result: { items: T[]; meta: unknown }) =>
+  res.json({ success: true, data: result.items, meta: result.meta });
+
+// ---- Seller applications
+adminRouter.get("/seller-applications", async (req, res) => {
+  sendList(res, await listApplications({ status: statusOf(req.query.status), ...parsePagination(req.query) }));
+});
+
+adminRouter.patch("/seller-applications/:id/approve", async (req, res) => {
+  const data = await reviewApplication(req.user!, toObjectId(req.params.id, "application id"), "approved");
+  res.json({ success: true, message: "Seller application approved", data });
+});
+
+adminRouter.patch("/seller-applications/:id/reject", async (req, res) => {
+  const { reason } = decisionSchema.parse(req.body ?? {});
+  const data = await reviewApplication(req.user!, toObjectId(req.params.id, "application id"), "rejected", reason);
+  res.json({ success: true, message: "Seller application rejected", data });
+});
+
+// ---- Users and sellers
+adminRouter.get("/users", async (req, res) => {
+  sendList(res, await listAccounts({ role: "user", q: text(req.query.q), ...parsePagination(req.query) }));
+});
+
+adminRouter.get("/sellers", async (req, res) => {
+  sendList(
+    res,
+    await listAccounts({
+      role: "seller",
+      status: statusOf(req.query.status),
+      q: text(req.query.q),
+      ...parsePagination(req.query),
+    }),
+  );
+});
+
+adminRouter.get("/users/:id", async (req, res) => {
+  res.json({ success: true, data: await getUserDetails(toObjectId(req.params.id, "user id")) });
+});
+
+adminRouter.patch("/users/:id/ban", async (req, res) => {
+  const data = await setBanned(req.user!, toObjectId(req.params.id, "user id"), true);
+  res.json({ success: true, message: "User banned", data });
+});
+
+adminRouter.patch("/users/:id/unban", async (req, res) => {
+  const data = await setBanned(req.user!, toObjectId(req.params.id, "user id"), false);
+  res.json({ success: true, message: "User unbanned", data });
+});
+
+adminRouter.patch("/users/:id/promote-seller", async (req, res) => {
+  const data = await promoteToSeller(req.user!, toObjectId(req.params.id, "user id"));
+  res.json({ success: true, message: "User promoted to seller", data });
+});
+
+// ---- Categories
+adminRouter.get("/categories", async (_req, res) => {
+  res.json({ success: true, data: await listAdminCategories() });
+});
+
+adminRouter.post("/categories", async (req, res) => {
+  const input = createCategorySchema.parse(req.body);
+  res.status(201).json({ success: true, message: "Category created", data: await createCategory(input) });
+});
+
+adminRouter.patch("/categories/:id", async (req, res) => {
+  const input = updateCategorySchema.parse(req.body);
+  const data = await updateCategory(toObjectId(req.params.id, "category id"), input);
+  res.json({ success: true, message: "Category updated", data });
+});
+
+adminRouter.delete("/categories/:id", async (req, res) => {
+  const data = await deleteCategory(toObjectId(req.params.id, "category id"));
+  res.json({ success: true, message: "Category deleted", data });
+});

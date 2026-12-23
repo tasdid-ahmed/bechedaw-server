@@ -1,6 +1,10 @@
 import { Router } from "express";
 import { getDb } from "../config/db.js";
 import { verifyToken } from "../middlewares/verifyToken.js";
+import { adminRouter } from "./admin.routes.js";
+import { categoryRouter } from "./category.routes.js";
+import { notificationRouter } from "./notification.routes.js";
+import { sellerApplicationRouter } from "./sellerApplication.routes.js";
 import { uploadRouter } from "./upload.routes.js";
 
 export const router = Router();
@@ -20,5 +24,8 @@ router.get("/me", verifyToken, (req, res) => {
   res.json({ success: true, data: user });
 });
 
-// Phase 1+ routers are mounted here.
 router.use("/uploads", uploadRouter);
+router.use("/categories", categoryRouter);
+router.use("/seller-applications", sellerApplicationRouter);
+router.use("/notifications", notificationRouter);
+router.use("/admin", adminRouter);
