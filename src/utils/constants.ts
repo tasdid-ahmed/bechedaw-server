@@ -6,3 +6,14 @@ export type SellerStatus = (typeof SELLER_STATUSES)[number];
 
 // BetterAuth is configured with user.modelName = "users" so the collection matches the spec.
 export const USERS_COLLECTION = "users";
+
+export const COLLECTIONS = {
+  users: USERS_COLLECTION,
+  sellerApplications: "sellerApplications",
+  categories: "categories",
+  notifications: "notifications",
+  listings: "listings",
+  orders: "orders",
+  payments: "payments",
+  reviews: "reviews",
+} as const;
