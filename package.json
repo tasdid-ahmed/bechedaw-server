@@ -8,7 +8,9 @@
     "build": "tsc",
     "start": "node dist/src/server.js",
     "typecheck": "tsc --noEmit",
-    "seed:users": "tsx src/scripts/seed-users.ts"
+    "seed:users": "tsx src/scripts/seed-users.ts",
+    "indexes": "tsx src/scripts/create-indexes.ts",
+    "seed:categories": "tsx src/scripts/seed-categories.ts"
   },
   "keywords": [],
   "author": "",
