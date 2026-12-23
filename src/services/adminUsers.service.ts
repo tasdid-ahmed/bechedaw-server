@@ -57,11 +57,18 @@ export async function getUserDetails(id: ObjectId) {
 
 export async function setBanned(admin: AuthUser, id: ObjectId, banned: boolean) {
   if (id.equals(admin.objectId)) throw new ApiError(400, "You cannot ban yourself", "INVALID_ACTION");
-  const users = await usersCollection();
+  const db = await getDb();
+  const users = db.collection(COLLECTIONS.users);
   const target = await users.findOne({ _id: id }, { projection: { role: 1 } });
   if (!target) throw new ApiError(404, "User not found", "NOT_FOUND");
   if (target.role === "admin") throw new ApiError(403, "Admin accounts cannot be banned", "FORBIDDEN");
+
   await users.updateOne({ _id: id }, { $set: { isBanned: banned, updatedAt: new Date() } });
+
+  if (banned) {
+    // Better Auth keeps sessions in the "session" collection. Deleting them signs the user out everywhere.
+    await db.collection("session").deleteMany({ userId: { $in: [id, id.toString()] } });
+  }
   return { id: id.toString(), isBanned: banned };
 }
 
