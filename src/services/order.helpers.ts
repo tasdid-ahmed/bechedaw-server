@@ -34,6 +34,8 @@ export function orderActions(order: Document, viewer: Viewer): string[] {
   if (viewer === "buyer" && order.status === "pending") return ["pay", "cancel"];
   if (underReview) return [];
   if (viewer === "seller") return order.status === "confirmed" ? ["ship"] : order.status === "shipped" ? ["deliver"] : [];
+  // `review` is there once the buyer wrote one, also when an admin removed it later.
+  if (order.status === "delivered") return order.review ? [] : ["review"];
   return [
     ...(order.status === "shipped" ? ["deliver"] : []),
     ...(paidAndOpen && !order.refundRequest ? ["requestRefund"] : []),

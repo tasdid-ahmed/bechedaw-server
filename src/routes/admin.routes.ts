@@ -7,6 +7,7 @@ import { createCategory, deleteCategory, listAdminCategories, updateCategory } f
 import { listAllOrders } from "../services/order.service.js";
 import { listPayments } from "../services/payment.service.js";
 import { approveRefund, rejectRefund } from "../services/refund.service.js";
+import { listAllReviews, removeReview } from "../services/review.service.js";
 import { listApplications, reviewApplication } from "../services/sellerApplication.service.js";
 import { LISTING_STATUSES, SELLER_STATUSES } from "../utils/constants.js";
 import { toObjectId } from "../utils/objectId.js";
@@ -157,4 +158,22 @@ adminRouter.patch("/orders/:id/refund/reject", async (req, res) => {
 
 adminRouter.get("/transactions", async (req, res) => {
   sendList(res, await listPayments({ filter: {}, withBuyer: true, ...paymentListOptions(req.query) }));
+});
+
+// ---- Reviews
+adminRouter.get("/reviews", async (req, res) => {
+  sendList(
+    res,
+    await listAllReviews({
+      rating: [1, 2, 3, 4, 5].find((stars) => String(stars) === req.query.rating),
+      removed: req.query.status === "removed" ? true : req.query.status === "visible" ? false : undefined,
+      q: queryText(req.query.q),
+      ...parsePagination(req.query),
+    }),
+  );
+});
+
+adminRouter.delete("/reviews/:id", async (req, res) => {
+  const data = await removeReview(req.user!, toObjectId(req.params.id, "review id"));
+  res.json({ success: true, message: "Review removed", data });
 });

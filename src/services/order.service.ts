@@ -32,16 +32,31 @@ const withPerson = (field: "buyer" | "seller") => [
   },
   { $set: { [field]: { $first: `$${field}` } } },
 ];
-const withPeople = [...withPerson("buyer"), ...withPerson("seller")];
+const withDetails = [
+  ...withPerson("buyer"),
+  ...withPerson("seller"),
+  {
+    $lookup: {
+      from: COLLECTIONS.reviews,
+      localField: "_id",
+      foreignField: "orderId",
+      pipeline: [{ $project: { _id: 0, rating: 1, comment: 1, createdAt: 1, isRemoved: 1 } }],
+      as: "review",
+    },
+  },
+  { $set: { review: { $first: "$review" } } },
+];
 
 /** The order as one person may see it. Emails go to admins, and to both sides once the order is paid (`contact`). */
 function present(order: Document, viewer: Viewer, contact = false) {
-  const { stripeSessionId: _stripeSessionId, buyer, seller, ...rest } = withId(order);
+  const { stripeSessionId: _stripeSessionId, buyer, seller, review, ...rest } = withId(order);
   const email = (person?: Document) => (contact || viewer === "admin" ? { email: person?.email } : {});
   return {
     ...rest,
     buyer: { id: order.buyerId, name: buyer?.name ?? "Deleted user", ...email(buyer) },
     seller: { id: order.sellerId, name: seller?.businessName || seller?.name || "Deleted user", ...email(seller) },
+    // A removed review is no longer shown to the seller it was about.
+    review: review && !(review.isRemoved && viewer === "seller") ? review : null,
     viewer,
     actions: orderActions(order, viewer),
   };
@@ -68,7 +83,7 @@ export async function getOrder(user: AuthUser, id: ObjectId) {
   const { viewer } = await findForUser(user, id);
   const { orders, payments } = await orderCollections();
   const [[order], payment] = await Promise.all([
-    orders.aggregate([{ $match: { _id: id } }, ...withPeople]).toArray(),
+    orders.aggregate([{ $match: { _id: id } }, ...withDetails]).toArray(),
     payments.findOne(
       { orderId: id, status: { $in: ["paid", "refunded"] } },
       { projection: { _id: 0, transactionId: 1, amount: 1, method: 1, status: 1, paidAt: 1, refundedAt: 1 } },
@@ -238,7 +253,7 @@ async function listOrders(base: Document, viewer: Viewer, options: OrderListOpti
         { $sort: { createdAt: -1, _id: -1 } },
         { $skip: options.skip },
         { $limit: options.limit },
-        ...withPeople,
+        ...withDetails,
       ])
       .toArray(),
     orders.countDocuments(match),

@@ -1,10 +1,10 @@
-import type { ObjectId } from "mongodb";
+import type { Document, ObjectId } from "mongodb";
 import { getDb } from "../config/db.js";
 import { COLLECTIONS } from "../utils/constants.js";
 import { withId } from "../utils/serialize.js";
 
 export type NotificationInput = {
-  type: "seller_application" | "listing" | "order" | "payment" | "system";
+  type: "seller_application" | "listing" | "order" | "payment" | "review" | "system";
   title: string;
   message: string;
   link?: string;
@@ -27,15 +27,16 @@ export async function notify(userId: ObjectId, input: NotificationInput) {
   }
 }
 
-export async function notifyAdmins(input: NotificationInput) {
+/** Sends the same notification to every user who matches the filter. Never throws either. */
+export async function notifyUsers(filter: Document, input: NotificationInput) {
   try {
     const db = await getDb();
-    const admins = await db.collection(COLLECTIONS.users).find({ role: "admin" }, { projection: { _id: 1 } }).toArray();
-    if (admins.length === 0) return;
+    const users = await db.collection(COLLECTIONS.users).find(filter, { projection: { _id: 1 } }).toArray();
+    if (users.length === 0) return;
     const now = new Date();
     await db.collection(COLLECTIONS.notifications).insertMany(
-      admins.map((admin) => ({
-        userId: admin._id,
+      users.map((user) => ({
+        userId: user._id,
         type: input.type,
         title: input.title,
         message: input.message,
@@ -45,9 +46,11 @@ export async function notifyAdmins(input: NotificationInput) {
       })),
     );
   } catch (error) {
-    console.error("Failed to notify admins:", error);
+    console.error("Failed to notify users:", error);
   }
 }
+
+export const notifyAdmins = (input: NotificationInput) => notifyUsers({ role: "admin" }, input);
 
 export async function listNotifications(userId: ObjectId) {
   const collection = (await getDb()).collection(COLLECTIONS.notifications);

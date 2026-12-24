@@ -6,6 +6,7 @@ import { parsePagination } from "../utils/pagination.js";
 import { containsText, pageMeta, queryText } from "../utils/query.js";
 import { withId } from "../utils/serialize.js";
 import { publicListingFilter, withCategory } from "./listing.helpers.js";
+import { sellerRating } from "./review.service.js";
 
 const PAGE_SIZE = 12;
 
@@ -18,7 +19,7 @@ const SORTS: Record<string, Record<string, 1 | -1>> = {
 };
 
 /** Only what a listing card shows. Seller contact details are never sent to the public. */
-const cardStages = [
+export const cardStages = [
   ...withCategory,
   {
     $project: {
@@ -28,6 +29,7 @@ const cardStages = [
       price: 1,
       condition: 1,
       location: 1,
+      status: 1,
       isFeatured: 1,
       views: 1,
       createdAt: 1,
@@ -113,17 +115,18 @@ export async function viewListing(id: ObjectId, countView = true) {
     .findOneAndUpdate(
       { ...(await publicListingFilter()), status: { $in: ["approved", "sold"] }, _id: id },
       { $inc: { views: countView ? 1 : 0 } },
-      { returnDocument: "after", projection: { isDeleted: 0, rejectionReason: 0 } },
+      { returnDocument: "after", projection: { isDeleted: 0, rejectionReason: 0, lastPublicPrice: 0 } },
     );
   if (!listing) throw new ApiError(404, "Listing not found", "NOT_FOUND");
   // Which order holds the item is nobody else's business. Visitors only see that it is reserved.
   const { reservation, ...visible } = listing;
 
-  const [category, seller] = await Promise.all([
+  const [category, seller, rating] = await Promise.all([
     db.collection(COLLECTIONS.categories).findOne({ _id: listing.categoryId }, { projection: { name: 1, slug: 1 } }),
     db
       .collection(COLLECTIONS.users)
       .findOne({ _id: listing.sellerId }, { projection: { name: 1, businessName: 1, image: 1, createdAt: 1 } }),
+    sellerRating(listing.sellerId),
   ]);
   return {
     ...withId(visible as typeof listing),
@@ -134,6 +137,7 @@ export async function viewListing(id: ObjectId, countView = true) {
       name: seller.businessName || seller.name,
       image: seller.image ?? null,
       memberSince: seller.createdAt ?? null,
+      rating,
     },
   };
 }
