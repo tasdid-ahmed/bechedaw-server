@@ -23,11 +23,15 @@ export async function inTransaction<T>(work: (session: ClientSession) => Promise
 export const timelineEntry = (status: OrderStatus, by: Viewer | "system") => ({ status, at: new Date(), by });
 
 /** While a refund request is waiting (or being paid out), the order cannot move on. */
-export const NOT_UNDER_REVIEW: Document = { "refundRequest.status": { $nin: ["pending", "approved"] } };
+export const UNDER_REVIEW = ["pending", "approved"];
+export const NOT_UNDER_REVIEW: Document = { "refundRequest.status": { $nin: UNDER_REVIEW } };
+
+/** An order counts as a sale once it was paid. */
+export const WAS_PAID: Document = { paymentStatus: { $ne: "unpaid" } };
 
 /** What this person may do with the order right now. The buttons on the client come from this list. */
 export function orderActions(order: Document, viewer: Viewer): string[] {
-  const underReview = ["pending", "approved"].includes(order.refundRequest?.status);
+  const underReview = UNDER_REVIEW.includes(order.refundRequest?.status);
   const paidAndOpen = order.status === "confirmed" || order.status === "shipped";
 
   if (viewer === "admin") return paidAndOpen && underReview ? ["approveRefund", "rejectRefund"] : [];

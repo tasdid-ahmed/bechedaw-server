@@ -11,6 +11,7 @@ import type { ShippingAddress } from "../validators/order.validators.js";
 import { publicListingFilter } from "./listing.helpers.js";
 import {
   NOT_UNDER_REVIEW,
+  WAS_PAID,
   inTransaction,
   notifyAboutOrder,
   orderActions,
@@ -264,8 +265,8 @@ async function listOrders(base: Document, viewer: Viewer, options: OrderListOpti
 export const listMyOrders = (buyer: AuthUser, options: OrderListOptions) =>
   listOrders({ buyerId: buyer.objectId }, "buyer", options);
 
-/** Orders the seller received. An order counts as a sale once it was paid. */
+/** Orders the seller received. */
 export const listSales = (seller: AuthUser, options: OrderListOptions) =>
-  listOrders({ sellerId: seller.objectId, paymentStatus: { $ne: "unpaid" } }, "seller", options);
+  listOrders({ sellerId: seller.objectId, ...WAS_PAID }, "seller", options);
 
 export const listAllOrders = (options: OrderListOptions) => listOrders({}, "admin", options);

@@ -17,10 +17,15 @@ export async function savedIds(user: AuthUser): Promise<ObjectId[]> {
   return doc?.wishlist ?? [];
 }
 
-/** Saved items as listing cards, the latest saved first. Items taken off the marketplace are left out. */
+/** Matches the saved items that are still on the marketplace, sold ones included. */
+export async function savedListingsFilter(user: AuthUser, ids?: ObjectId[]): Promise<Document> {
+  return { ...(await publicListingFilter()), status: { $in: ["approved", "sold"] }, _id: { $in: ids ?? (await savedIds(user)) } };
+}
+
+/** Saved items as listing cards, the latest saved first. */
 export async function listWishlist(user: AuthUser, { page, limit, skip }: { page: number; limit: number; skip: number }) {
   const ids = await savedIds(user);
-  const match = { ...(await publicListingFilter()), status: { $in: ["approved", "sold"] }, _id: { $in: ids } };
+  const match = await savedListingsFilter(user, ids);
   const listings = (await getDb()).collection(COLLECTIONS.listings);
   const [items, total] = await Promise.all([
     listings
