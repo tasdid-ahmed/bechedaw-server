@@ -81,6 +81,8 @@ export async function updateListing(seller: AuthUser, id: ObjectId, input: Updat
   const { categoryId, ...fields } = input;
   const changes: Document = { ...fields, status: "pending", rejectionReason: null, updatedAt: new Date() };
   if (categoryId) changes.categoryId = await activeCategoryId(categoryId);
+  // What the public saw last. After approval, people who saved the item hear about a lower price.
+  if (listing.status === "approved") changes.lastPublicPrice = listing.price;
 
   // Checked again here, in case the listing was reserved or sold in the meantime.
   const updated = await (await listingsCollection()).findOneAndUpdate(

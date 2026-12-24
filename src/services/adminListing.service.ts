@@ -5,6 +5,7 @@ import { COLLECTIONS, type ListingStatus } from "../utils/constants.js";
 import { containsText, pageMeta } from "../utils/query.js";
 import { removeListing, toManagedListing, withCategory } from "./listing.helpers.js";
 import { notify } from "./notification.service.js";
+import { notifyPriceDrop } from "./wishlist.service.js";
 
 const SELLER_LISTINGS_PAGE = "/dashboard/seller/listings";
 
@@ -80,6 +81,7 @@ export async function reviewListing(id: ObjectId, decision: "approved" | "reject
         : `"${listing.title}" was rejected. Reason: ${reason}`,
     link: SELLER_LISTINGS_PAGE,
   });
+  if (decision === "approved" && listing.lastPublicPrice > listing.price) await notifyPriceDrop(listing);
   return toManagedListing(listing);
 }
 
