@@ -22,8 +22,24 @@ async function main() {
   await listings.createIndex({ status: 1, isDeleted: 1, views: -1, _id: -1 }, { name: "listings_public_views_idx" });
   await listings.createIndex({ categoryId: 1, status: 1, createdAt: -1 }, { name: "listings_category_idx" });
   await listings.createIndex({ sellerId: 1, createdAt: -1 }, { name: "listings_seller_created_idx" });
+
+  const orders = db.collection(COLLECTIONS.orders);
   // Checked before every listing edit and delete.
-  await db.collection(COLLECTIONS.orders).createIndex({ listingId: 1, status: 1 }, { name: "orders_listing_status_idx" });
+  await orders.createIndex({ listingId: 1, status: 1 }, { name: "orders_listing_status_idx" });
+  await orders.createIndex({ buyerId: 1, createdAt: -1 }, { name: "orders_buyer_created_idx" });
+  await orders.createIndex({ sellerId: 1, createdAt: -1 }, { name: "orders_seller_created_idx" });
+  await orders.createIndex({ status: 1, reservedUntil: 1 }, { name: "orders_status_reserved_idx" });
+
+  const payments = db.collection(COLLECTIONS.payments);
+  await payments.createIndex({ transactionId: 1 }, { unique: true, name: "payments_transaction_uidx" });
+  await payments.createIndex({ stripeSessionId: 1 }, { unique: true, name: "payments_session_uidx" });
+  // At most one successful payment per order, enforced by the database.
+  await payments.createIndex(
+    { orderId: 1 },
+    { unique: true, partialFilterExpression: { status: "paid" }, name: "payments_one_paid_per_order_uidx" },
+  );
+  await payments.createIndex({ buyerId: 1, createdAt: -1 }, { name: "payments_buyer_created_idx" });
+  await payments.createIndex({ sellerId: 1, createdAt: -1 }, { name: "payments_seller_created_idx" });
   console.log("Indexes ready");
   process.exit(0);
 }
