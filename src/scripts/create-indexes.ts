@@ -40,6 +40,14 @@ async function main() {
   );
   await payments.createIndex({ buyerId: 1, createdAt: -1 }, { name: "payments_buyer_created_idx" });
   await payments.createIndex({ sellerId: 1, createdAt: -1 }, { name: "payments_seller_created_idx" });
+
+  const reviews = db.collection(COLLECTIONS.reviews);
+  // At most one review per order, enforced by the database.
+  await reviews.createIndex({ orderId: 1 }, { unique: true, name: "reviews_order_uidx" });
+  await reviews.createIndex({ sellerId: 1, createdAt: -1 }, { name: "reviews_seller_created_idx" });
+  await reviews.createIndex({ reviewerId: 1, createdAt: -1 }, { name: "reviews_reviewer_created_idx" });
+  // Finds everyone who saved a listing, for price drop notifications.
+  await db.collection(COLLECTIONS.users).createIndex({ wishlist: 1 }, { name: "users_wishlist_idx" });
   console.log("Indexes ready");
   process.exit(0);
 }

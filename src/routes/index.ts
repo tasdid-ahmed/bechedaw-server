@@ -7,9 +7,12 @@ import { listingRouter } from "./listing.routes.js";
 import { notificationRouter } from "./notification.routes.js";
 import { orderRouter } from "./order.routes.js";
 import { paymentRouter } from "./payment.routes.js";
+import { profileRouter } from "./profile.routes.js";
+import { reviewRouter, sellerReviewRouter } from "./review.routes.js";
 import { sellerRouter } from "./seller.routes.js";
 import { sellerApplicationRouter } from "./sellerApplication.routes.js";
 import { uploadRouter } from "./upload.routes.js";
+import { wishlistRouter } from "./wishlist.routes.js";
 
 export const router = Router();
 
@@ -35,5 +38,9 @@ router.use("/notifications", notificationRouter);
 router.use("/listings", listingRouter);
 router.use("/orders", orderRouter);
 router.use("/payments", paymentRouter);
+router.use("/reviews", reviewRouter);
+router.use("/sellers", sellerReviewRouter);
+router.use("/wishlist", wishlistRouter);
+router.use("/profile", profileRouter);
 router.use("/seller", sellerRouter);
 router.use("/admin", adminRouter);
