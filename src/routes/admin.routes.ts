@@ -1,14 +1,16 @@
 import { Router, type Response } from "express";
 import { requireRole } from "../middlewares/requireRole.js";
 import { verifyToken } from "../middlewares/verifyToken.js";
+import { listAllListings, removeListingAsAdmin, reviewListing, setFeatured } from "../services/adminListing.service.js";
 import { getUserDetails, listAccounts, promoteToSeller, setBanned } from "../services/adminUsers.service.js";
 import { createCategory, deleteCategory, listAdminCategories, updateCategory } from "../services/category.service.js";
 import { listApplications, reviewApplication } from "../services/sellerApplication.service.js";
-import { SELLER_STATUSES } from "../utils/constants.js";
+import { LISTING_STATUSES, SELLER_STATUSES } from "../utils/constants.js";
 import { toObjectId } from "../utils/objectId.js";
 import { parsePagination } from "../utils/pagination.js";
 import { queryText } from "../utils/query.js";
 import { createCategorySchema, updateCategorySchema } from "../validators/category.validators.js";
+import { rejectListingSchema } from "../validators/listing.validators.js";
 import { decisionSchema } from "../validators/sellerApplication.validators.js";
 
 export const adminRouter = Router();
@@ -90,4 +92,44 @@ adminRouter.patch("/categories/:id", async (req, res) => {
 adminRouter.delete("/categories/:id", async (req, res) => {
   const data = await deleteCategory(toObjectId(req.params.id, "category id"));
   res.json({ success: true, message: "Category deleted", data });
+});
+
+// ---- Listings
+adminRouter.get("/listings", async (req, res) => {
+  sendList(
+    res,
+    await listAllListings({
+      status: LISTING_STATUSES.find((status) => status === req.query.status),
+      sellerId: req.query.seller ? toObjectId(req.query.seller, "seller id") : undefined,
+      q: queryText(req.query.q),
+      sort: queryText(req.query.sort),
+      ...parsePagination(req.query),
+    }),
+  );
+});
+
+adminRouter.patch("/listings/:id/approve", async (req, res) => {
+  const data = await reviewListing(toObjectId(req.params.id, "listing id"), "approved");
+  res.json({ success: true, message: "Listing approved", data });
+});
+
+adminRouter.patch("/listings/:id/reject", async (req, res) => {
+  const { reason } = rejectListingSchema.parse(req.body ?? {});
+  const data = await reviewListing(toObjectId(req.params.id, "listing id"), "rejected", reason);
+  res.json({ success: true, message: "Listing rejected", data });
+});
+
+adminRouter.patch("/listings/:id/feature", async (req, res) => {
+  const data = await setFeatured(toObjectId(req.params.id, "listing id"), true);
+  res.json({ success: true, message: "Listing featured", data });
+});
+
+adminRouter.patch("/listings/:id/unfeature", async (req, res) => {
+  const data = await setFeatured(toObjectId(req.params.id, "listing id"), false);
+  res.json({ success: true, message: "Listing no longer featured", data });
+});
+
+adminRouter.delete("/listings/:id", async (req, res) => {
+  const data = await removeListingAsAdmin(toObjectId(req.params.id, "listing id"));
+  res.json({ success: true, message: "Listing removed", data });
 });

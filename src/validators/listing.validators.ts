@@ -16,5 +16,9 @@ export const updateListingSchema = createListingSchema
   .partial()
   .refine((changes) => Object.keys(changes).length > 0, "Nothing to update");
 
+export const rejectListingSchema = z.object({
+  reason: z.string({ error: "Please give a reason" }).trim().min(3, "Please give a reason").max(300),
+});
+
 export type CreateListingInput = z.infer<typeof createListingSchema>;
 export type UpdateListingInput = z.infer<typeof updateListingSchema>;
