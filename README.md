@@ -4,7 +4,9 @@ The REST API for Bechedaw.com, a community marketplace for buying and selling pr
 
 The website and the login system live in [bechedaw-client](https://github.com/tasdid-ahmed/bechedaw-client).
 
-**Live API:** not deployed yet
+**Live API:** https://bechedaw-api-tasdid.vercel.app ([status](https://bechedaw-api-tasdid.vercel.app/api/health))
+
+**Live site:** https://bechedaw-tasdid.vercel.app
 
 ## Stack
 
@@ -22,10 +24,15 @@ The website and the login system live in [bechedaw-client](https://github.com/ta
 | `GET /api/health` | Anyone | API and database status |
 | `GET /api/me` | Logged in | The current user |
 | `GET /api/categories`, `GET /api/categories/:slug` | Anyone | Categories |
+| `GET /api/listings` | Anyone | Search approved listings |
+| `GET /api/listings/featured`, `GET /api/listings/:id` | Anyone | Featured listings, listing details |
+| `/api/seller/listings` | Approved sellers | Create, edit and delete their own listings |
 | `POST /api/uploads/image` | Logged in | Upload an image (2 MB limit) |
 | `/api/seller-applications` | Buyers and sellers | Apply to become a seller, check the status |
 | `/api/notifications` | Logged in | List notifications, mark them as read |
-| `/api/admin/...` | Admin | Users, sellers, applications and categories |
+| `/api/admin/...` | Admin | Users, sellers, applications, listings and categories |
+
+`GET /api/listings` accepts `q`, `category` (slug or id), `minPrice`, `maxPrice`, `condition` (one or more, separated by commas), `location`, `sort` (`newest`, `price-asc`, `price-desc`, `popular`), `page` and `limit` (12 by default).
 
 Successful responses look like `{ success, data, meta?, message? }` and errors like `{ success: false, message, code, details? }`.
 
@@ -60,6 +67,7 @@ You need Node.js 22.24 or newer and a MongoDB database.
 4. Start the API: `npm run dev`
 5. Check http://localhost:5000/api/health
 6. Optional: add the starter categories with `npm run seed:categories`. With the client running too, create the test accounts with `npm run seed:users`.
+7. Optional: add demo listings. Put ImgBB direct links in `src/scripts/demo-listing-images.json`, then run `npm run seed:listings`.
 
 Other scripts: `npm run typecheck`, `npm run build`, `npm start`.
 
