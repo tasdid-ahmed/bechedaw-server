@@ -132,7 +132,7 @@ export async function viewListing(id: ObjectId, countView = true) {
   const { reservation, ...visible } = listing;
 
   const [category, seller, rating] = await Promise.all([
-    db.collection(COLLECTIONS.categories).findOne({ _id: listing.categoryId }, { projection: { name: 1, slug: 1 } }),
+    db.collection(COLLECTIONS.categories).findOne({ _id: listing.categoryId }, { projection: { name: 1, slug: 1, isActive: 1 } }),
     db
       .collection(COLLECTIONS.users)
       .findOne({ _id: listing.sellerId }, { projection: { name: 1, businessName: 1, image: 1, createdAt: 1 } }),
