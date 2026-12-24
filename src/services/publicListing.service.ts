@@ -59,7 +59,8 @@ export async function searchListings(query: Record<string, unknown>) {
   const filter: Document = await publicListingFilter();
 
   const q = queryText(query.q);
-  if (q) filter.$or = [{ title: containsText(q) }, { description: containsText(q) }];
+  // Every word must be there, in any order: "wooden table" also finds "Wooden Study Table".
+  if (q) filter.$and = q.split(/\s+/).map((word) => ({ $or: [{ title: containsText(word) }, { description: containsText(word) }] }));
 
   const category = queryText(query.category);
   if (category) {
@@ -105,6 +106,15 @@ export async function listFeatured(limit = 8) {
     ])
     .toArray();
   return items.map(withId);
+}
+
+/** Cards for these listings, in the same order. Those that are no longer for sale are left out. */
+export async function listingCards(ids: string[]) {
+  const items = await (await getDb())
+    .collection(COLLECTIONS.listings)
+    .aggregate([{ $match: { ...(await publicListingFilter()), _id: { $in: ids.map((id) => new ObjectId(id)) } } }, ...cardStages])
+    .toArray();
+  return items.map(withId).sort((a, b) => ids.indexOf(String(a.id)) - ids.indexOf(String(b.id)));
 }
 
 /** Returns the listing and adds one view, unless `countView` is false (e.g. on the checkout page). Sold items stay readable, so old links and orders still work. */
