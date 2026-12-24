@@ -51,8 +51,23 @@ export async function listAccounts(options: {
 export async function getUserDetails(id: ObjectId) {
   const user = await (await usersCollection()).findOne({ _id: id }, { projection });
   if (!user) throw new ApiError(404, "User not found", "NOT_FOUND");
-  // Phase 4 adds this user's orders to the response.
-  return withId(user);
+  // As buyer or as seller, newest first.
+  const recentOrders = await (await getDb())
+    .collection(COLLECTIONS.orders)
+    .find(
+      { $or: [{ buyerId: id }, { sellerId: id }] },
+      { projection: { listingSnapshot: 1, amount: 1, status: 1, paymentStatus: 1, buyerId: 1, createdAt: 1 } },
+    )
+    .sort({ createdAt: -1 })
+    .limit(5)
+    .toArray();
+  return {
+    ...withId(user),
+    recentOrders: recentOrders.map(({ buyerId, ...order }) => ({
+      ...withId(order as typeof user),
+      as: id.equals(buyerId) ? "buyer" : "seller",
+    })),
+  };
 }
 
 export async function setBanned(admin: AuthUser, id: ObjectId, banned: boolean) {

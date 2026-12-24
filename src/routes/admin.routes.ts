@@ -4,13 +4,18 @@ import { verifyToken } from "../middlewares/verifyToken.js";
 import { listAllListings, removeListingAsAdmin, reviewListing, setFeatured } from "../services/adminListing.service.js";
 import { getUserDetails, listAccounts, promoteToSeller, setBanned } from "../services/adminUsers.service.js";
 import { createCategory, deleteCategory, listAdminCategories, updateCategory } from "../services/category.service.js";
+import { listAllOrders } from "../services/order.service.js";
+import { listPayments } from "../services/payment.service.js";
+import { approveRefund, rejectRefund } from "../services/refund.service.js";
 import { listApplications, reviewApplication } from "../services/sellerApplication.service.js";
 import { LISTING_STATUSES, SELLER_STATUSES } from "../utils/constants.js";
 import { toObjectId } from "../utils/objectId.js";
+import { orderListOptions, paymentListOptions } from "../utils/orderQuery.js";
 import { parsePagination } from "../utils/pagination.js";
 import { queryText } from "../utils/query.js";
 import { createCategorySchema, updateCategorySchema } from "../validators/category.validators.js";
 import { rejectListingSchema } from "../validators/listing.validators.js";
+import { rejectRefundSchema } from "../validators/order.validators.js";
 import { decisionSchema } from "../validators/sellerApplication.validators.js";
 
 export const adminRouter = Router();
@@ -132,4 +137,24 @@ adminRouter.patch("/listings/:id/unfeature", async (req, res) => {
 adminRouter.delete("/listings/:id", async (req, res) => {
   const data = await removeListingAsAdmin(toObjectId(req.params.id, "listing id"));
   res.json({ success: true, message: "Listing removed", data });
+});
+
+// ---- Orders and payments
+adminRouter.get("/orders", async (req, res) => {
+  sendList(res, await listAllOrders(orderListOptions(req.query)));
+});
+
+adminRouter.patch("/orders/:id/refund/approve", async (req, res) => {
+  const data = await approveRefund(req.user!, toObjectId(req.params.id, "order id"));
+  res.json({ success: true, message: "Refund sent to the buyer", data });
+});
+
+adminRouter.patch("/orders/:id/refund/reject", async (req, res) => {
+  const { reason } = rejectRefundSchema.parse(req.body ?? {});
+  const data = await rejectRefund(req.user!, toObjectId(req.params.id, "order id"), reason);
+  res.json({ success: true, message: "Refund request rejected", data });
+});
+
+adminRouter.get("/transactions", async (req, res) => {
+  sendList(res, await listPayments({ filter: {}, withBuyer: true, ...paymentListOptions(req.query) }));
 });
