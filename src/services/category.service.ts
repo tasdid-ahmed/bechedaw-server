@@ -12,6 +12,12 @@ export const slugify = (value: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
+function slugFor(name: string) {
+  const slug = slugify(name);
+  if (!slug) throw new ApiError(400, "Category name must contain letters or numbers", "VALIDATION_ERROR");
+  return slug;
+}
+
 type CategoryInput = { name?: string; description?: string; image?: string | null; isActive?: boolean };
 
 const collection = async () => (await getDb()).collection(COLLECTIONS.categories);
@@ -60,14 +66,13 @@ export async function createCategory(input: CategoryInput & { name: string }) {
   const now = new Date();
   const doc = {
     name: input.name,
-    slug: slugify(input.name),
+    slug: slugFor(input.name),
     description: input.description ?? "",
     image: input.image || null,
     isActive: input.isActive ?? true,
     createdAt: now,
     updatedAt: now,
   };
-  if (!doc.slug) throw new ApiError(400, "Category name must contain letters or numbers", "VALIDATION_ERROR");
   try {
     const { insertedId } = await (await collection()).insertOne(doc);
     return withId({ _id: insertedId, ...doc, listingCount: 0 });
@@ -81,7 +86,7 @@ export async function updateCategory(id: ObjectId, input: CategoryInput) {
   const changes: Record<string, unknown> = { updatedAt: new Date() };
   if (input.name !== undefined) {
     changes.name = input.name;
-    changes.slug = slugify(input.name);
+    changes.slug = slugFor(input.name);
   }
   if (input.description !== undefined) changes.description = input.description;
   if (input.image !== undefined) changes.image = input.image || null;
