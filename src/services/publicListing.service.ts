@@ -32,6 +32,7 @@ const cardStages = [
       views: 1,
       createdAt: 1,
       category: 1,
+      isReserved: { $gt: ["$reservation.until", "$$NOW"] },
     },
   },
 ];
@@ -104,17 +105,19 @@ export async function listFeatured(limit = 8) {
   return items.map(withId);
 }
 
-/** Adds one view and returns the listing. Sold items stay readable, so old links and orders still work. */
-export async function viewListing(id: ObjectId) {
+/** Returns the listing and adds one view, unless `countView` is false (e.g. on the checkout page). Sold items stay readable, so old links and orders still work. */
+export async function viewListing(id: ObjectId, countView = true) {
   const db = await getDb();
   const listing = await db
     .collection(COLLECTIONS.listings)
     .findOneAndUpdate(
       { ...(await publicListingFilter()), status: { $in: ["approved", "sold"] }, _id: id },
-      { $inc: { views: 1 } },
+      { $inc: { views: countView ? 1 : 0 } },
       { returnDocument: "after", projection: { isDeleted: 0, rejectionReason: 0 } },
     );
   if (!listing) throw new ApiError(404, "Listing not found", "NOT_FOUND");
+  // Which order holds the item is nobody else's business. Visitors only see that it is reserved.
+  const { reservation, ...visible } = listing;
 
   const [category, seller] = await Promise.all([
     db.collection(COLLECTIONS.categories).findOne({ _id: listing.categoryId }, { projection: { name: 1, slug: 1 } }),
@@ -123,7 +126,8 @@ export async function viewListing(id: ObjectId) {
       .findOne({ _id: listing.sellerId }, { projection: { name: 1, businessName: 1, image: 1, createdAt: 1 } }),
   ]);
   return {
-    ...withId(listing),
+    ...withId(visible as typeof listing),
+    isReserved: Boolean(reservation && reservation.until > new Date()),
     category: category && withId(category),
     seller: seller && {
       id: seller._id,

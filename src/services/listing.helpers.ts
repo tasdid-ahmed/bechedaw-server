@@ -2,6 +2,8 @@ import type { Document, ObjectId } from "mongodb";
 import { getDb } from "../config/db.js";
 import { ApiError } from "../utils/ApiError.js";
 import { COLLECTIONS, OPEN_ORDER_STATUSES } from "../utils/constants.js";
+import { withId } from "../utils/serialize.js";
+import { expireStaleOrders } from "./settlement.service.js";
 
 /**
  * The one definition of what the public can see: approved, not deleted, and the seller is not banned.
@@ -26,11 +28,23 @@ export const withCategory = [
   { $set: { category: { $first: "$category" } } },
 ];
 
+/** A listing for its seller or an admin. They see that it is reserved, but not which unpaid order holds it. */
+export function toManagedListing({ reservation, ...listing }: Document) {
+  return { ...withId(listing), isReserved: Boolean(reservation && reservation.until > new Date()) };
+}
+
+const hasOpenOrder = () =>
+  new ApiError(409, "This listing has an order in progress and cannot be changed", "LISTING_HAS_OPEN_ORDER");
+
+/** Add this to the filter of an edit or delete: a buyer may reserve the item right after assertNoOpenOrders. */
+export const NOT_RESERVED: Document = { reservation: null };
+
 /** Returns whether the listing has any orders. Throws while one of them is still open. */
 export async function assertNoOpenOrders(listingId: ObjectId) {
+  await expireStaleOrders({ listingId });
   const statuses: string[] = await (await getDb()).collection(COLLECTIONS.orders).distinct("status", { listingId });
   if (OPEN_ORDER_STATUSES.some((status) => statuses.includes(status))) {
-    throw new ApiError(409, "This listing has an order in progress and cannot be changed", "LISTING_HAS_OPEN_ORDER");
+    throw hasOpenOrder();
   }
   return statuses.length > 0;
 }
@@ -39,9 +53,9 @@ export async function assertNoOpenOrders(listingId: ObjectId) {
 export async function removeListing(id: ObjectId) {
   const hasOrders = await assertNoOpenOrders(id);
   const listings = (await getDb()).collection(COLLECTIONS.listings);
-  if (hasOrders) {
-    await listings.updateOne({ _id: id }, { $set: { isDeleted: true, isFeatured: false, updatedAt: new Date() } });
-  } else {
-    await listings.deleteOne({ _id: id });
-  }
+  const filter = { _id: id, ...NOT_RESERVED };
+  const removed = hasOrders
+    ? (await listings.updateOne(filter, { $set: { isDeleted: true, isFeatured: false, updatedAt: new Date() } })).matchedCount
+    : (await listings.deleteOne(filter)).deletedCount;
+  if (removed === 0) throw hasOpenOrder();
 }

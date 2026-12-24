@@ -4,9 +4,8 @@ import type { AuthUser } from "../types/auth.js";
 import { ApiError } from "../utils/ApiError.js";
 import { COLLECTIONS, type ListingStatus } from "../utils/constants.js";
 import { containsText, pageMeta } from "../utils/query.js";
-import { withId } from "../utils/serialize.js";
 import type { CreateListingInput, UpdateListingInput } from "../validators/listing.validators.js";
-import { assertNoOpenOrders, removeListing, withCategory } from "./listing.helpers.js";
+import { assertNoOpenOrders, NOT_RESERVED, removeListing, toManagedListing, withCategory } from "./listing.helpers.js";
 
 const listingsCollection = async () => (await getDb()).collection(COLLECTIONS.listings);
 
@@ -48,11 +47,11 @@ export async function listMyListings(
       .toArray(),
     listings.countDocuments(filter),
   ]);
-  return { items: items.map(withId), meta: pageMeta(total, options.page, options.limit) };
+  return { items: items.map(toManagedListing), meta: pageMeta(total, options.page, options.limit) };
 }
 
 export async function getMyListing(seller: AuthUser, id: ObjectId) {
-  return withId(await findOwned(seller, id));
+  return toManagedListing(await findOwned(seller, id));
 }
 
 export async function createListing(seller: AuthUser, input: CreateListingInput) {
@@ -70,7 +69,7 @@ export async function createListing(seller: AuthUser, input: CreateListingInput)
     updatedAt: now,
   };
   const { insertedId } = await (await listingsCollection()).insertOne(doc);
-  return withId({ _id: insertedId, ...doc });
+  return toManagedListing({ _id: insertedId, ...doc });
 }
 
 /** Every edit goes back to "pending", so nothing reaches the public without an admin seeing it. */
@@ -83,14 +82,14 @@ export async function updateListing(seller: AuthUser, id: ObjectId, input: Updat
   const changes: Document = { ...fields, status: "pending", rejectionReason: null, updatedAt: new Date() };
   if (categoryId) changes.categoryId = await activeCategoryId(categoryId);
 
-  // The status is checked again here in case the listing was sold in the meantime.
+  // Checked again here, in case the listing was reserved or sold in the meantime.
   const updated = await (await listingsCollection()).findOneAndUpdate(
-    { _id: id, isDeleted: false, status: { $ne: "sold" } },
+    { _id: id, isDeleted: false, status: { $ne: "sold" }, ...NOT_RESERVED },
     { $set: changes },
     { returnDocument: "after" },
   );
-  if (!updated) throw new ApiError(409, "This listing can no longer be edited", "LISTING_SOLD");
-  return withId(updated);
+  if (!updated) throw new ApiError(409, "This item was just reserved or sold and cannot be edited", "LISTING_HAS_OPEN_ORDER");
+  return toManagedListing(updated);
 }
 
 export async function deleteListing(seller: AuthUser, id: ObjectId) {

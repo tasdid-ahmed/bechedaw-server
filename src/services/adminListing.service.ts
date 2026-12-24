@@ -3,8 +3,7 @@ import { getDb } from "../config/db.js";
 import { ApiError } from "../utils/ApiError.js";
 import { COLLECTIONS, type ListingStatus } from "../utils/constants.js";
 import { containsText, pageMeta } from "../utils/query.js";
-import { withId } from "../utils/serialize.js";
-import { removeListing, withCategory } from "./listing.helpers.js";
+import { removeListing, toManagedListing, withCategory } from "./listing.helpers.js";
 import { notify } from "./notification.service.js";
 
 const SELLER_LISTINGS_PAGE = "/dashboard/seller/listings";
@@ -55,7 +54,7 @@ export async function listAllListings(options: {
       .toArray(),
     listings.countDocuments(filter),
   ]);
-  return { items: items.map(withId), meta: pageMeta(total, options.page, options.limit) };
+  return { items: items.map(toManagedListing), meta: pageMeta(total, options.page, options.limit) };
 }
 
 export async function reviewListing(id: ObjectId, decision: "approved" | "rejected", reason?: string) {
@@ -81,7 +80,7 @@ export async function reviewListing(id: ObjectId, decision: "approved" | "reject
         : `"${listing.title}" was rejected. Reason: ${reason}`,
     link: SELLER_LISTINGS_PAGE,
   });
-  return withId(listing);
+  return toManagedListing(listing);
 }
 
 export async function setFeatured(id: ObjectId, isFeatured: boolean) {
@@ -96,7 +95,7 @@ export async function setFeatured(id: ObjectId, isFeatured: boolean) {
       ? new ApiError(409, "Only approved listings can be featured", "NOT_APPROVED")
       : new ApiError(404, "Listing not found", "NOT_FOUND");
   }
-  return withId(listing);
+  return toManagedListing(listing);
 }
 
 export async function removeListingAsAdmin(id: ObjectId) {

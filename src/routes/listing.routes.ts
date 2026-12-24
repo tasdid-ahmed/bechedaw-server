@@ -14,5 +14,6 @@ listingRouter.get("/featured", async (_req, res) => {
 });
 
 listingRouter.get("/:id", async (req, res) => {
-  res.json({ success: true, data: await viewListing(toObjectId(req.params.id, "listing id")) });
+  const data = await viewListing(toObjectId(req.params.id, "listing id"), req.query.count !== "false");
+  res.json({ success: true, data });
 });
