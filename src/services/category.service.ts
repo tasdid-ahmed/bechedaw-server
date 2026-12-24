@@ -1,8 +1,9 @@
-import type { ObjectId } from "mongodb";
+import type { Document, ObjectId } from "mongodb";
 import { getDb } from "../config/db.js";
 import { ApiError } from "../utils/ApiError.js";
 import { COLLECTIONS } from "../utils/constants.js";
 import { withId } from "../utils/serialize.js";
+import { publicListingFilter } from "./listing.helpers.js";
 
 export const slugify = (value: string) =>
   value
@@ -22,14 +23,14 @@ type CategoryInput = { name?: string; description?: string; image?: string | nul
 
 const collection = async () => (await getDb()).collection(COLLECTIONS.categories);
 
-/** Adds listingCount (approved listings only for the public view, all listings for admins). */
-const countStages = (approvedOnly: boolean) => [
+/** Adds listingCount: the listings matching the filter, or all of them (admin view). */
+const countStages = (listingFilter: Document = {}) => [
   {
     $lookup: {
       from: COLLECTIONS.listings,
       let: { id: "$_id" },
       pipeline: [
-        { $match: { $expr: { $eq: ["$categoryId", "$$id"] }, ...(approvedOnly ? { status: "approved" } : {}) } },
+        { $match: { $expr: { $eq: ["$categoryId", "$$id"] }, ...listingFilter } },
         { $count: "n" },
       ],
       as: "counts",
@@ -43,21 +44,21 @@ const isDuplicate = (error: unknown) => (error as { code?: number }).code === 11
 
 export async function listPublicCategories() {
   const rows = await (await collection())
-    .aggregate([{ $match: { isActive: true } }, { $sort: { name: 1 } }, ...countStages(true)])
+    .aggregate([{ $match: { isActive: true } }, { $sort: { name: 1 } }, ...countStages(await publicListingFilter())])
     .toArray();
   return rows.map(withId);
 }
 
 export async function getCategoryBySlug(slug: string) {
   const rows = await (await collection())
-    .aggregate([{ $match: { slug, isActive: true } }, ...countStages(true)])
+    .aggregate([{ $match: { slug, isActive: true } }, ...countStages(await publicListingFilter())])
     .toArray();
   return rows[0] ? withId(rows[0]) : null;
 }
 
 export async function listAdminCategories() {
   const rows = await (await collection())
-    .aggregate([{ $sort: { createdAt: -1 } }, ...countStages(false)])
+    .aggregate([{ $sort: { createdAt: -1 } }, ...countStages()])
     .toArray();
   return rows.map(withId);
 }

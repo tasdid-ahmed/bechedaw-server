@@ -1,7 +1,16 @@
-import type { ObjectId } from "mongodb";
+import type { Document, ObjectId } from "mongodb";
 import { getDb } from "../config/db.js";
 import { ApiError } from "../utils/ApiError.js";
 import { COLLECTIONS, OPEN_ORDER_STATUSES } from "../utils/constants.js";
+
+/**
+ * The one definition of what the public can see: approved, not deleted, and the seller is not banned.
+ * Banning or unbanning a seller therefore hides or restores their listings at once.
+ */
+export async function publicListingFilter(): Promise<Document> {
+  const bannedIds = await (await getDb()).collection(COLLECTIONS.users).distinct("_id", { isBanned: true });
+  return { status: "approved", isDeleted: false, sellerId: { $nin: bannedIds } };
+}
 
 /** Aggregation stages that add `category: { id, name, slug }` to each listing. */
 export const withCategory = [
