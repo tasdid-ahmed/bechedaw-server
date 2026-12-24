@@ -1,5 +1,6 @@
 import { env } from "../config/env.js";
 import { ApiError } from "../utils/ApiError.js";
+import { toImgbbHost } from "../utils/imgbb.js";
 
 export async function uploadToImgBB(file: Buffer): Promise<string> {
   if (!env.IMGBB_API_KEY) {
@@ -22,5 +23,5 @@ export async function uploadToImgBB(file: Buffer): Promise<string> {
   if (!response.ok || !json?.success || !json.data?.url) {
     throw new ApiError(502, "Image upload failed. Please try again.", "UPLOAD_FAILED");
   }
-  return json.data.url;
+  return toImgbbHost(json.data.url);
 }
