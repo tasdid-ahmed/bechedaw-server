@@ -26,3 +26,9 @@ export type ListingCondition = (typeof LISTING_CONDITIONS)[number];
 
 /** While an order has one of these statuses, its listing cannot be edited or deleted. */
 export const OPEN_ORDER_STATUSES = ["pending", "confirmed", "shipped"] as const;
+
+export const ORDER_STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled", "refunded"] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const PAYMENT_STATUSES = ["pending", "paid", "failed", "refunded"] as const;
+export const ORDER_PAYMENT_STATUSES = ["unpaid", "paid", "failed", "refunded"] as const;
