@@ -5,7 +5,7 @@ import { getDb } from "./config/db.js";
 async function start() {
   await getDb();
   console.log("MongoDB connected");
-  app.listen(env.PORT, () => console.log(`Bechedaw API listening on http://localhost:${env.PORT}`));
+  app.listen(env.PORT, () => console.log(`Bechedaw API listening on port ${env.PORT}`));
 }
 
 start().catch((error) => {

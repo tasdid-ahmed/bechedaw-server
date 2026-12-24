@@ -1,8 +1,7 @@
 {
   "name": "bechedaw-server",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "REST API for Bechedaw.com, a marketplace for pre-owned goods",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
