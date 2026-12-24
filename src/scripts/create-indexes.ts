@@ -46,8 +46,11 @@ async function main() {
   await reviews.createIndex({ orderId: 1 }, { unique: true, name: "reviews_order_uidx" });
   await reviews.createIndex({ sellerId: 1, createdAt: -1 }, { name: "reviews_seller_created_idx" });
   await reviews.createIndex({ reviewerId: 1, createdAt: -1 }, { name: "reviews_reviewer_created_idx" });
+  const users = db.collection(COLLECTIONS.users);
+  // Better Auth checks this too, but two sign-ups at the same moment could both pass its check.
+  await users.createIndex({ email: 1 }, { unique: true, name: "users_email_uidx" });
   // Finds everyone who saved a listing, for price drop notifications.
-  await db.collection(COLLECTIONS.users).createIndex({ wishlist: 1 }, { name: "users_wishlist_idx" });
+  await users.createIndex({ wishlist: 1 }, { name: "users_wishlist_idx" });
   console.log("Indexes ready");
   process.exit(0);
 }
