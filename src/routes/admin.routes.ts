@@ -7,6 +7,7 @@ import { listApplications, reviewApplication } from "../services/sellerApplicati
 import { SELLER_STATUSES } from "../utils/constants.js";
 import { toObjectId } from "../utils/objectId.js";
 import { parsePagination } from "../utils/pagination.js";
+import { queryText } from "../utils/query.js";
 import { createCategorySchema, updateCategorySchema } from "../validators/category.validators.js";
 import { decisionSchema } from "../validators/sellerApplication.validators.js";
 
@@ -36,7 +37,7 @@ adminRouter.patch("/seller-applications/:id/reject", async (req, res) => {
 
 // ---- Users and sellers
 adminRouter.get("/users", async (req, res) => {
-  sendList(res, await listAccounts({ role: "user", q: text(req.query.q), ...parsePagination(req.query) }));
+  sendList(res, await listAccounts({ role: "user", q: queryText(req.query.q), ...parsePagination(req.query) }));
 });
 
 adminRouter.get("/sellers", async (req, res) => {
@@ -45,7 +46,7 @@ adminRouter.get("/sellers", async (req, res) => {
     await listAccounts({
       role: "seller",
       status: statusOf(req.query.status),
-      q: text(req.query.q),
+      q: queryText(req.query.q),
       ...parsePagination(req.query),
     }),
   );

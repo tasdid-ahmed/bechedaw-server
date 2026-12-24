@@ -10,4 +10,9 @@ export const httpsUrl = z
       return false;
     }
   }, "Must be a valid https URL");
-  
+
+/** Listing images must be on ImgBB: the client only allows that host, and any other would break its pages. */
+export const imgbbUrl = httpsUrl.refine(
+  (value) => URL.canParse(value) && new URL(value).hostname === "i.ibb.co",
+  "Images must be uploaded to ImgBB (https://i.ibb.co/...)",
+);

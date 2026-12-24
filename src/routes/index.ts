@@ -4,6 +4,7 @@ import { verifyToken } from "../middlewares/verifyToken.js";
 import { adminRouter } from "./admin.routes.js";
 import { categoryRouter } from "./category.routes.js";
 import { notificationRouter } from "./notification.routes.js";
+import { sellerRouter } from "./seller.routes.js";
 import { sellerApplicationRouter } from "./sellerApplication.routes.js";
 import { uploadRouter } from "./upload.routes.js";
 
@@ -28,4 +29,5 @@ router.use("/uploads", uploadRouter);
 router.use("/categories", categoryRouter);
 router.use("/seller-applications", sellerApplicationRouter);
 router.use("/notifications", notificationRouter);
+router.use("/seller", sellerRouter);
 router.use("/admin", adminRouter);

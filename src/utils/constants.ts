@@ -17,3 +17,12 @@ export const COLLECTIONS = {
   payments: "payments",
   reviews: "reviews",
 } as const;
+// "approved" is what the public sees; the UI may label it "active", but "active" is never stored.
+export const LISTING_STATUSES = ["pending", "approved", "rejected", "sold"] as const;
+export type ListingStatus = (typeof LISTING_STATUSES)[number];
+
+export const LISTING_CONDITIONS = ["new", "like-new", "used", "refurbished"] as const;
+export type ListingCondition = (typeof LISTING_CONDITIONS)[number];
+
+/** While an order has one of these statuses, its listing cannot be edited or deleted. */
+export const OPEN_ORDER_STATUSES = ["pending", "confirmed", "shipped"] as const;
