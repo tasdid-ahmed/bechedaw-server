@@ -269,4 +269,6 @@ export const listMyOrders = (buyer: AuthUser, options: OrderListOptions) =>
 export const listSales = (seller: AuthUser, options: OrderListOptions) =>
   listOrders({ sellerId: seller.objectId, ...WAS_PAID }, "seller", options);
 
-export const listAllOrders = (options: OrderListOptions) => listOrders({}, "admin", options);
+/** Every order, or only those of one seller or buyer. */
+export const listAllOrders = (options: OrderListOptions, people: { sellerId?: ObjectId; buyerId?: ObjectId } = {}) =>
+  listOrders(people, "admin", options);

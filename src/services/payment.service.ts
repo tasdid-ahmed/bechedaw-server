@@ -155,6 +155,20 @@ export async function handleStripeEvent(event: Stripe.Event) {
   }
 }
 
+/** Aggregation stages that add `{ id, name, email }` of the buyer or the seller. */
+const person = (as: "buyer" | "seller", name: string | Document): Document[] => [
+  {
+    $lookup: {
+      from: COLLECTIONS.users,
+      localField: `${as}Id`,
+      foreignField: "_id",
+      pipeline: [{ $project: { _id: 0, id: "$_id", name, email: 1 } }],
+      as,
+    },
+  },
+  { $set: { [as]: { $first: `$${as}` } } },
+];
+
 /** Payment history. Pass the buyer's, the seller's or no filter; `q` finds a transaction id. */
 export async function listPayments(options: {
   filter: Document;
@@ -163,7 +177,7 @@ export async function listPayments(options: {
   page: number;
   limit: number;
   skip: number;
-  withBuyer?: boolean;
+  withPeople?: boolean;
 }) {
   const { payments } = await orderCollections();
   // Combined with $and, so a filter from the URL can only narrow what this person may see.
@@ -184,21 +198,21 @@ export async function listPayments(options: {
         { $limit: options.limit },
         { $lookup: { from: COLLECTIONS.orders, localField: "orderId", foreignField: "_id", as: "order" } },
         { $set: { listingTitle: { $first: "$order.listingSnapshot.title" } } },
-        ...(options.withBuyer
-          ? [
-              {
-                $lookup: {
-                  from: COLLECTIONS.users,
-                  localField: "buyerId",
-                  foreignField: "_id",
-                  pipeline: [{ $project: { _id: 0, id: "$_id", name: 1, email: 1 } }],
-                  as: "buyer",
-                },
-              },
-              { $set: { buyer: { $first: "$buyer" } } },
-            ]
-          : []),
-        { $project: { orderId: 1, transactionId: 1, amount: 1, method: 1, status: 1, createdAt: 1, paidAt: 1, listingTitle: 1, buyer: 1 } },
+        ...(options.withPeople ? [...person("buyer", "$name"), ...person("seller", { $ifNull: ["$businessName", "$name"] })] : []),
+        {
+          $project: {
+            orderId: 1,
+            transactionId: 1,
+            amount: 1,
+            method: 1,
+            status: 1,
+            createdAt: 1,
+            paidAt: 1,
+            listingTitle: 1,
+            buyer: 1,
+            seller: 1,
+          },
+        },
       ])
       .toArray(),
     payments.countDocuments(match),

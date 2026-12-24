@@ -22,7 +22,6 @@ import { decisionSchema } from "../validators/sellerApplication.validators.js";
 export const adminRouter = Router();
 adminRouter.use(verifyToken, requireRole("admin"));
 
-const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim().slice(0, 60) : undefined);
 const statusOf = (value: unknown) => SELLER_STATUSES.find((status) => status === value);
 const sendList = <T>(res: Response, result: { items: T[]; meta: unknown }) =>
   res.json({ success: true, data: result.items, meta: result.meta });
@@ -142,7 +141,14 @@ adminRouter.delete("/listings/:id", async (req, res) => {
 
 // ---- Orders and payments
 adminRouter.get("/orders", async (req, res) => {
-  sendList(res, await listAllOrders(orderListOptions(req.query)));
+  const { seller, buyer } = req.query;
+  sendList(
+    res,
+    await listAllOrders(orderListOptions(req.query), {
+      ...(seller ? { sellerId: toObjectId(seller, "seller id") } : {}),
+      ...(buyer ? { buyerId: toObjectId(buyer, "buyer id") } : {}),
+    }),
+  );
 });
 
 adminRouter.patch("/orders/:id/refund/approve", async (req, res) => {
@@ -157,7 +163,7 @@ adminRouter.patch("/orders/:id/refund/reject", async (req, res) => {
 });
 
 adminRouter.get("/transactions", async (req, res) => {
-  sendList(res, await listPayments({ filter: {}, withBuyer: true, ...paymentListOptions(req.query) }));
+  sendList(res, await listPayments({ filter: {}, withPeople: true, ...paymentListOptions(req.query) }));
 });
 
 // ---- Reviews
