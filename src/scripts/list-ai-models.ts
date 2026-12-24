@@ -35,7 +35,9 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
+  // "fetch failed" alone says nothing; the reason (no internet, a rejected certificate) is in the cause.
+  const reason = error instanceof Error && (error.cause as { code?: string } | undefined)?.code;
+  const message = (error instanceof Error ? error.message : String(error)) + (reason ? ` (${reason})` : "");
   console.error(`Failed: ${key ? message.replaceAll(key, "[key hidden]") : message}`);
   process.exitCode = 1;
 });

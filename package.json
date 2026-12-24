@@ -3,15 +3,15 @@
   "version": "1.0.0",
   "description": "REST API for Bechedaw.com, a marketplace for pre-owned goods",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "tsx watch --use-system-ca src/server.ts",
     "build": "tsc",
     "start": "node dist/src/server.js",
     "typecheck": "tsc --noEmit",
-    "seed:users": "tsx src/scripts/seed-users.ts",
-    "indexes": "tsx src/scripts/create-indexes.ts",
-    "seed:categories": "tsx src/scripts/seed-categories.ts",
-    "seed:listings": "tsx src/scripts/seed-listings.ts",
-    "ai:models": "tsx src/scripts/list-ai-models.ts"
+    "seed:users": "tsx --use-system-ca src/scripts/seed-users.ts",
+    "indexes": "tsx --use-system-ca src/scripts/create-indexes.ts",
+    "seed:categories": "tsx --use-system-ca src/scripts/seed-categories.ts",
+    "seed:listings": "tsx --use-system-ca src/scripts/seed-listings.ts",
+    "ai:models": "tsx --use-system-ca src/scripts/list-ai-models.ts"
   },
   "keywords": [],
   "author": "",
