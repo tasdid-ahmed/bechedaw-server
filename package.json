@@ -10,7 +10,8 @@
     "seed:users": "tsx src/scripts/seed-users.ts",
     "indexes": "tsx src/scripts/create-indexes.ts",
     "seed:categories": "tsx src/scripts/seed-categories.ts",
-    "seed:listings": "tsx src/scripts/seed-listings.ts"
+    "seed:listings": "tsx src/scripts/seed-listings.ts",
+    "ai:models": "tsx src/scripts/list-ai-models.ts"
   },
   "keywords": [],
   "author": "",
